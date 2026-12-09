@@ -1,4 +1,5 @@
 # CV Analyzer
+Live demo: https://cvanalyzer-pk.web.app
 
 **Paste a CV, get an honest ATS score — built for Pakistani students applying for their first internship.**
 
