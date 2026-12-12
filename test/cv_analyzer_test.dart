@@ -67,9 +67,7 @@ void main() {
     });
 
     test('Java does not match inside JavaScript', () {
-      final analysis = CvAnalyzer.analyze(
-        'Skills: JavaScript, HTML, CSS',
-      );
+      final analysis = CvAnalyzer.analyze('Skills: JavaScript, HTML, CSS');
       expect(analysis.foundSkills, contains('JavaScript'));
       expect(analysis.foundSkills, isNot(contains('Java')));
     });
@@ -83,7 +81,7 @@ void main() {
     test('role fits are sorted best first and carry missing skills', () {
       final analysis = CvAnalyzer.analyze(SampleCvs.strong);
       final fits = analysis.roleFits;
-      expect(fits.length, 6);
+      expect(fits.length, 9);
       for (var i = 0; i < fits.length - 1; i++) {
         expect(fits[i].percent, greaterThanOrEqualTo(fits[i + 1].percent));
       }
@@ -101,11 +99,68 @@ void main() {
       expect(analysis.suggestions, isNotEmpty);
     });
 
+    test('score section maxima sum to exactly 100', () {
+      for (final text in [SampleCvs.strong, SampleCvs.weak, '']) {
+        final analysis = CvAnalyzer.analyze(text);
+        expect(
+          analysis.scoreSections.fold<int>(0, (sum, s) => sum + s.max),
+          100,
+        );
+        expect(
+          analysis.scoreSections.fold<int>(0, (sum, s) => sum + s.earned),
+          analysis.score,
+        );
+      }
+    });
+
+    test('new skills are detected without false positives', () {
+      final analysis = CvAnalyzer.analyze(
+        'Skills: Next.js, Tailwind CSS, Supabase, Express.js, Spring Boot, '
+        'Postman, Software Testing, Selenium, Jira, Power BI, Tableau, '
+        'Statistics, NumPy, Pandas',
+      );
+      for (final skill in [
+        'Next.js',
+        'Tailwind CSS',
+        'Supabase',
+        'Express',
+        'Spring Boot',
+        'Postman',
+        'Software Testing',
+        'Selenium',
+        'Jira',
+        'Power BI',
+        'Tableau',
+        'Statistics',
+        'NumPy',
+        'Pandas',
+      ]) {
+        expect(analysis.foundSkills, contains(skill), reason: skill);
+      }
+      // "express" as an ordinary verb must not count as Express.js.
+      final verb = CvAnalyzer.analyze('I can express my ideas clearly.');
+      expect(verb.foundSkills, isNot(contains('Express')));
+    });
+
+    test('new roles exist and match their skills', () {
+      final analysis = CvAnalyzer.analyze(
+        'Skills: Software Testing, Postman, Jira, SQL, Communication',
+      );
+      final qa = analysis.roleFits.firstWhere(
+        (f) => f.role.title == 'QA / Software Testing Intern',
+      );
+      expect(qa.percent, 100);
+      final titles = analysis.roleFits.map((f) => f.role.title).toList();
+      expect(titles, contains('Backend Developer Intern'));
+      expect(titles, contains('Data Science Intern'));
+    });
+
     test('suggestions are ordered high priority first', () {
       final analysis = CvAnalyzer.analyze(SampleCvs.weak);
       final order = {'high': 0, 'medium': 1, 'low': 2};
-      final priorities =
-          analysis.suggestions.map((s) => order[s.priority]!).toList();
+      final priorities = analysis.suggestions
+          .map((s) => order[s.priority]!)
+          .toList();
       expect(priorities, orderedEquals([...priorities]..sort()));
     });
   });
