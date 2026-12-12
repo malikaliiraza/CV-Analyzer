@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/common_widgets.dart';
+import '../../../builder/domain/services/cv_improver.dart';
+import '../../../builder/domain/services/cv_importer.dart';
+import '../../../builder/presentation/widgets/make_best_card.dart';
 import '../../../saved/data/saved_analyses_repository.dart';
 import '../../domain/models/cv_analysis.dart';
+import '../../domain/services/job_match.dart';
 import '../widgets/score_ring.dart';
 
 /// The result of one analysis: score ring, verdict, score breakdown,
-/// role-fit matches, missing skills and the concrete fix list.
+/// role-fit matches, skills by category, the concrete fix list, an
+/// optional job-description match, and the bridge into the CV builder.
 ///
 /// The page is also used for saved analyses — in that case [savedId] is set
 /// and the Save button is hidden because the analysis is already stored.
@@ -17,12 +23,25 @@ class AnalysisResultPage extends StatefulWidget {
     required this.analysis,
     required this.savedRepository,
     this.savedId,
+    this.jobMatch,
+    this.jobDescription,
+    this.onBuildFromCv,
   });
 
   final String cvText;
   final CvAnalysis analysis;
   final SavedAnalysesRepository savedRepository;
   final String? savedId;
+
+  /// Present when the user pasted a job description on the Analyse tab.
+  final JobMatchResult? jobMatch;
+
+  /// The pasted job description, when there is one. "Make my CV best"
+  /// uses it so missing JD skills land in still-to-fix, never auto-added.
+  final String? jobDescription;
+
+  /// Opens the Build CV tab with the improved CV + report.
+  final void Function(ImprovementReport report)? onBuildFromCv;
 
   @override
   State<AnalysisResultPage> createState() => _AnalysisResultPageState();
@@ -69,13 +88,16 @@ class _AnalysisResultPageState extends State<AnalysisResultPage> {
     );
   }
 
-  /// Margin-mark colour: the redline tick only where a fix is urgent.
-  Color _priorityColor(String priority) =>
-      priority == 'high' ? AppTheme.accent : AppTheme.raised;
-
-  String _priorityLabel(String priority) => priority.isEmpty
-      ? priority
-      : '${priority[0].toUpperCase()}${priority.substring(1)}';
+  void _buildImproved() {
+    final report = CvImprover.improve(
+      CvImporter.fromText(widget.cvText),
+      widget.analysis,
+      jobDescription: widget.jobDescription,
+      originalText: widget.cvText,
+    );
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    widget.onBuildFromCv?.call(report);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -99,31 +121,49 @@ class _AnalysisResultPageState extends State<AnalysisResultPage> {
                         const SizedBox(height: 12),
                         Text(
                           analysis.verdict,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 20,
-                            fontWeight: FontWeight.w500,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.bandColorOf(
+                              context,
+                              analysis.score,
+                            ),
                           ),
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 4),
                         Text(
                           '${analysis.wordCount} words · '
-                          '${analysis.foundSkills.length} skills detected',
-                          style: const TextStyle(
+                          '${analysis.foundSkills.length} skills detected · '
+                          'best fit: '
+                          '${analysis.bestRoleFit?.role.title ?? 'none yet'}',
+                          style: TextStyle(
                             fontSize: 12,
-                            color: AppTheme.muted,
+                            color: AppTheme.mutedOf(context),
                             fontFeatures: AppTheme.tabular,
                           ),
+                          textAlign: TextAlign.center,
                         ),
                       ],
                     ),
                   ),
                 ),
+                if (widget.onBuildFromCv != null) ...[
+                  const SizedBox(height: 12),
+                  MakeBestCard(onPressed: _buildImproved),
+                ],
+                if (widget.jobMatch != null) ...[
+                  const SizedBox(height: 24),
+                  const SectionTitle(
+                    'Job description match',
+                    subtitle:
+                        'Skills named in the job ad, checked against your CV.',
+                  ),
+                  const SizedBox(height: 8),
+                  _JobMatchCard(result: widget.jobMatch!),
+                ],
                 const SizedBox(height: 24),
-                const Text(
-                  'Score breakdown',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-                ),
+                const SectionTitle('Score breakdown'),
                 const SizedBox(height: 8),
                 Card(
                   child: Padding(
@@ -139,14 +179,11 @@ class _AnalysisResultPageState extends State<AnalysisResultPage> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                const Text(
+                const SectionTitle(
                   'Role fits',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'How much of each role’s required skills your CV already shows.',
-                  style: TextStyle(color: AppTheme.muted),
+                  subtitle:
+                      'How much of each role’s required skills your CV '
+                      'already shows.',
                 ),
                 const SizedBox(height: 8),
                 for (final fit in analysis.roleFits)
@@ -155,43 +192,37 @@ class _AnalysisResultPageState extends State<AnalysisResultPage> {
                     child: _RoleFitCard(fit: fit),
                   ),
                 const SizedBox(height: 24),
-                const Text(
-                  'Skills found',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-                ),
+                const SectionTitle('Skills found'),
                 const SizedBox(height: 8),
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: analysis.foundSkills.isEmpty
-                        ? const Text(
-                            'No skills from the checklist were found. Name the '
-                            'tools you used in each project.',
-                            style: TextStyle(color: AppTheme.muted),
+                        ? Text(
+                            'No skills from the checklist were found. Name '
+                            'the tools you used in each project.',
+                            style: TextStyle(color: AppTheme.mutedOf(context)),
                           )
                         : Wrap(
                             spacing: 8,
                             runSpacing: 8,
                             children: [
                               for (final skill in analysis.foundSkills)
-                                Chip(label: Text(skill)),
+                                CategorySkillChip(skill: skill),
                             ],
                           ),
                   ),
                 ),
                 const SizedBox(height: 24),
-                const Text(
-                  'What to fix',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-                ),
+                const SectionTitle('What to fix'),
                 const SizedBox(height: 8),
                 if (analysis.suggestions.isEmpty)
                   const Card(
                     child: Padding(
                       padding: EdgeInsets.all(16),
                       child: Text(
-                        'Nothing to fix — this CV covers the basics. Keep it to '
-                        'one page and tailor the summary for each role.',
+                        'Nothing to fix — this CV covers the basics. Keep it '
+                        'to one page and tailor the summary for each role.',
                       ),
                     ),
                   )
@@ -202,30 +233,32 @@ class _AnalysisResultPageState extends State<AnalysisResultPage> {
                       child: Card(
                         child: ListTile(
                           leading: Container(
-                            width: 2,
-                            height: 40,
-                            color: _priorityColor(suggestion.priority),
+                            width: 4,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: AppTheme.priorityColors(
+                                context,
+                                suggestion.priority,
+                              ).$2,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
                           ),
                           title: Text(
                             suggestion.title,
-                            style: const TextStyle(fontWeight: FontWeight.w500),
+                            style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
                           subtitle: Text(
                             suggestion.detail,
-                            style: const TextStyle(color: AppTheme.secondary),
-                          ),
-                          trailing: Text(
-                            _priorityLabel(suggestion.priority),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppTheme.muted,
+                            style: TextStyle(
+                              color: AppTheme.secondaryOf(context),
                             ),
                           ),
+                          trailing: PriorityTag(priority: suggestion.priority),
                         ),
                       ),
                     ),
                 const SizedBox(height: 16),
-                ElevatedButton.icon(
+                OutlinedButton.icon(
                   onPressed: (_saved || _saving) ? null : _save,
                   icon: const Icon(Icons.bookmark_add_outlined, size: 18),
                   label: Text(
@@ -246,6 +279,93 @@ class _AnalysisResultPageState extends State<AnalysisResultPage> {
   }
 }
 
+class _JobMatchCard extends StatelessWidget {
+  const _JobMatchCard({required this.result});
+
+  final JobMatchResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    result.totalSkills == 0
+                        ? 'No checklist skills were named in that job '
+                              'description.'
+                        : '${result.matchedSkills.length} of '
+                              '${result.totalSkills} job skills matched',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                Text(
+                  '${result.percent}%',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.bandColorOf(context, result.percent),
+                    fontFeatures: AppTheme.tabular,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            BandBar(percent: result.percent),
+            if (result.matchedSkills.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              const Text(
+                'Matched',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final skill in result.matchedSkills)
+                    CategorySkillChip(skill: skill),
+                ],
+              ),
+            ],
+            if (result.missingSkills.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              const Text(
+                'Missing from your CV',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final skill in result.missingSkills)
+                    CategorySkillChip(skill: skill),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Add a missing skill only if you genuinely have it — '
+                'keyword stuffing fails in the interview.',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppTheme.mutedOf(context),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _BreakdownRow extends StatelessWidget {
   const _BreakdownRow({required this.section});
 
@@ -253,7 +373,7 @@ class _BreakdownRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fraction = section.max == 0 ? 0.0 : section.earned / section.max;
+    final percent = section.max == 0 ? 0.0 : section.earned / section.max * 100;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -262,30 +382,24 @@ class _BreakdownRow extends StatelessWidget {
           children: [
             Text(
               section.label,
-              style: const TextStyle(fontWeight: FontWeight.w500),
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             Text(
               '${section.earned}/${section.max}',
-              style: const TextStyle(
-                fontWeight: FontWeight.w500,
-                color: AppTheme.secondary,
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: AppTheme.bandColorOf(context, percent),
                 fontFeatures: AppTheme.tabular,
               ),
             ),
           ],
         ),
         const SizedBox(height: 4),
-        LinearProgressIndicator(
-          value: fraction,
-          backgroundColor: AppTheme.raised,
-          color: AppTheme.ink,
-          minHeight: 6,
-          borderRadius: BorderRadius.circular(3),
-        ),
+        BandBar(percent: percent),
         const SizedBox(height: 4),
         Text(
           section.detail,
-          style: const TextStyle(fontSize: 12, color: AppTheme.muted),
+          style: TextStyle(fontSize: 12, color: AppTheme.mutedOf(context)),
         ),
       ],
     );
@@ -313,16 +427,16 @@ class _RoleFitCard extends StatelessWidget {
                     fit.role.title,
                     style: const TextStyle(
                       fontSize: 15,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
                 Text(
                   '${fit.percent}%',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                    color: AppTheme.ink,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.bandColorOf(context, fit.percent),
                     fontFeatures: AppTheme.tabular,
                   ),
                 ),
@@ -331,16 +445,10 @@ class _RoleFitCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               fit.role.tagline,
-              style: const TextStyle(fontSize: 12, color: AppTheme.muted),
+              style: TextStyle(fontSize: 12, color: AppTheme.mutedOf(context)),
             ),
             const SizedBox(height: 8),
-            LinearProgressIndicator(
-              value: fit.percent / 100,
-              backgroundColor: AppTheme.raised,
-              color: AppTheme.ink,
-              minHeight: 6,
-              borderRadius: BorderRadius.circular(3),
-            ),
+            BandBar(percent: fit.percent),
             if (fit.matchedSkills.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
@@ -352,7 +460,12 @@ class _RoleFitCard extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 'Missing: ${fit.missingSkills.join(', ')}',
-                style: const TextStyle(fontSize: 12, color: AppTheme.accent),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppTheme.isDark(context)
+                      ? const Color(0xFFFFC9C4)
+                      : const Color(0xFF7A1610),
+                ),
               ),
             ],
           ],
