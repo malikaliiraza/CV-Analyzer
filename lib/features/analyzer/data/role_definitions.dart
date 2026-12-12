@@ -23,7 +23,8 @@ class RoleDefinitions {
   static const List<RoleDefinition> all = [
     RoleDefinition(
       title: 'Flutter Intern',
-      tagline: 'Mobile apps with Flutter — the most hired intern stack in Pakistan',
+      tagline:
+          'Mobile apps with Flutter — the most hired intern stack in Pakistan',
       requiredSkills: [
         'Flutter',
         'Dart',
@@ -37,26 +38,13 @@ class RoleDefinitions {
     RoleDefinition(
       title: 'Junior Web Developer',
       tagline: 'Websites and web apps — HTML/CSS/JS plus a backend basics',
-      requiredSkills: [
-        'HTML',
-        'CSS',
-        'JavaScript',
-        'Git',
-        'REST APIs',
-        'SQL',
-      ],
-      niceToHave: ['React', 'Node.js', 'PHP', 'WordPress', 'MySQL'],
+      requiredSkills: ['HTML', 'CSS', 'JavaScript', 'Git', 'REST APIs', 'SQL'],
+      niceToHave: ['React', 'Next.js', 'Tailwind CSS', 'Node.js', 'MySQL'],
     ),
     RoleDefinition(
       title: 'Python Developer Intern',
       tagline: 'Backend and automation with Python and Django/Flask',
-      requiredSkills: [
-        'Python',
-        'SQL',
-        'Git',
-        'Django',
-        'REST APIs',
-      ],
+      requiredSkills: ['Python', 'SQL', 'Git', 'Django', 'REST APIs'],
       niceToHave: ['Flask', 'PostgreSQL', 'Docker', 'Linux', 'Data Analysis'],
     ),
     RoleDefinition(
@@ -81,19 +69,51 @@ class RoleDefinitions {
         'Data Analysis',
         'Communication',
       ],
-      niceToHave: ['MySQL', 'PostgreSQL', 'Machine Learning', 'Problem Solving'],
+      niceToHave: ['Power BI', 'Tableau', 'Pandas', 'PostgreSQL'],
     ),
     RoleDefinition(
       title: 'UI/UX Design Intern',
       tagline: 'Interfaces in Figma, handed off cleanly to developers',
+      requiredSkills: ['Figma', 'UI/UX Design', 'HTML', 'CSS', 'Communication'],
+      niceToHave: ['Flutter', 'JavaScript', 'Agile', 'Problem Solving'],
+    ),
+    RoleDefinition(
+      title: 'Backend Developer Intern',
+      tagline: 'APIs and databases behind the app — Node, SQL and REST',
       requiredSkills: [
-        'Figma',
-        'UI/UX Design',
-        'HTML',
-        'CSS',
+        'Node.js',
+        'Express',
+        'SQL',
+        'REST APIs',
+        'Git',
+        'PostgreSQL',
+      ],
+      niceToHave: ['Supabase', 'MongoDB', 'Docker', 'TypeScript', 'MySQL'],
+    ),
+    RoleDefinition(
+      title: 'QA / Software Testing Intern',
+      tagline: 'Find bugs before users do — test cases, Postman and Jira',
+      requiredSkills: [
+        'Software Testing',
+        'Postman',
+        'Jira',
+        'SQL',
         'Communication',
       ],
-      niceToHave: ['Flutter', 'JavaScript', 'Agile', 'Problem Solving'],
+      niceToHave: ['Selenium', 'Agile', 'Git', 'Python', 'Problem Solving'],
+    ),
+    RoleDefinition(
+      title: 'Data Science Intern',
+      tagline: 'Python, statistics and machine learning on real datasets',
+      requiredSkills: [
+        'Python',
+        'Statistics',
+        'NumPy',
+        'Pandas',
+        'Machine Learning',
+        'SQL',
+      ],
+      niceToHave: ['Power BI', 'Tableau', 'TensorFlow', 'Data Analysis'],
     ),
   ];
 }

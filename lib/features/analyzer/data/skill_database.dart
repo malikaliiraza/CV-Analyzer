@@ -50,6 +50,30 @@ class SkillDatabase {
     'Problem Solving': ['problem solving', 'problem-solving'],
     'Communication': ['communication'],
     'Agile': ['agile', 'scrum'],
+    'Next.js': ['next.js', 'nextjs'],
+    'Tailwind CSS': ['tailwind css', 'tailwindcss', 'tailwind'],
+    'Vue.js': ['vue.js', 'vuejs'],
+    'Express': ['express.js', 'expressjs'],
+    'Spring Boot': ['spring boot', 'springboot'],
+    'Supabase': ['supabase'],
+    'SQLite': ['sqlite'],
+    'React Native': ['react native'],
+    'Postman': ['postman'],
+    'Software Testing': [
+      'software testing',
+      'manual testing',
+      'qa testing',
+      'test cases',
+      'test case',
+    ],
+    'Selenium': ['selenium'],
+    'Jira': ['jira'],
+    'Power BI': ['power bi', 'powerbi'],
+    'Tableau': ['tableau'],
+    'Statistics': ['statistics', 'statistical analysis'],
+    'NumPy': ['numpy'],
+    'Pandas': ['pandas'],
+    'C#': ['c#'],
     'State Management': [
       'state management',
       'provider',
@@ -104,8 +128,36 @@ class SkillDatabase {
     'Problem Solving': 'Core CS',
     'Communication': 'Core CS',
     'Agile': 'Core CS',
+    'Next.js': 'Web',
+    'Tailwind CSS': 'Web',
+    'Vue.js': 'Web',
+    'Express': 'Web',
+    'Spring Boot': 'Tools',
+    'Supabase': 'Tools',
+    'SQLite': 'Data',
+    'React Native': 'Mobile',
+    'Postman': 'Tools',
+    'Software Testing': 'Tools',
+    'Selenium': 'Tools',
+    'Jira': 'Tools',
+    'Power BI': 'Data',
+    'Tableau': 'Data',
+    'Statistics': 'Data',
+    'NumPy': 'Data',
+    'Pandas': 'Data',
+    'C#': 'Languages',
     'State Management': 'Mobile',
   };
+
+  /// All canonical skills grouped by category, for the builder's picker.
+  static Map<String, List<String>> get byCategory {
+    final out = <String, List<String>>{};
+    for (final skill in skills.keys) {
+      final category = categories[skill] ?? 'Other';
+      out.putIfAbsent(category, () => []).add(skill);
+    }
+    return out;
+  }
 
   /// Finds every canonical skill mentioned in [text], in dictionary order.
   static List<String> detectSkills(String text) {
