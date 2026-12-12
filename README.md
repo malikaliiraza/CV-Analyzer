@@ -1,5 +1,4 @@
 # CV Analyzer
-Live demo: https://cvanalyzer-pk.web.app
 
 **Paste a CV, get an honest ATS score — built for Pakistani students applying for their first internship.**
 
@@ -55,5 +54,9 @@ flutter test
 - Urdu suggestions alongside English
 
 ## Status
+
+v0.1.2 — contrast and width fix: deeper warm background, white cards with visible borders, ink app bar, content column widened to 980px on laptop.
+
+v0.1.1 — visual pass: paper-and-ink theme with one toned redline accent on the score and urgent fixes, quieter chrome, tabular score figures. No scoring or import changes.
 
 v0.1.0 — first working release. The analysis is rule-based by design; there is no AI model behind it, and the README will say so until one is genuinely wired in.
