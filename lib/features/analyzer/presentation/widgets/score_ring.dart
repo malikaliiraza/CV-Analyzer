@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
 
-/// The score figure: the ATS score out of 100 in ink, ringed by one toned
-/// redline arc that fills clockwise from the top. This is the one moment
-/// that carries colour; everything around it stays paper and ink.
+/// The score figure: the ATS score out of 100, ringed by an arc coloured
+/// by band (green 70+, amber 40-69, red below 40). The number is always
+/// shown in the middle, so colour is never the only signal.
 class ScoreRing extends StatelessWidget {
   const ScoreRing({super.key, required this.score, this.size = 180});
 
@@ -15,13 +15,15 @@ class ScoreRing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final arcColor = AppTheme.bandColorOf(context, score);
+    final trackColor = AppTheme.raisedOf(context);
     return Semantics(
       label: 'ATS score $score out of 100',
       child: SizedBox(
         width: size,
         height: size,
         child: CustomPaint(
-          painter: _ScoreRingPainter(score),
+          painter: _ScoreRingPainter(score, arcColor, trackColor),
           child: Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -30,14 +32,17 @@ class ScoreRing extends StatelessWidget {
                   '$score',
                   style: TextStyle(
                     fontSize: size * 0.3,
-                    fontWeight: FontWeight.w500,
-                    color: AppTheme.ink,
+                    fontWeight: FontWeight.w600,
+                    color: arcColor,
                     fontFeatures: AppTheme.tabular,
                   ),
                 ),
-                const Text(
+                Text(
                   'out of 100',
-                  style: TextStyle(fontSize: 12, color: AppTheme.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppTheme.mutedOf(context),
+                  ),
                 ),
               ],
             ),
@@ -49,9 +54,11 @@ class ScoreRing extends StatelessWidget {
 }
 
 class _ScoreRingPainter extends CustomPainter {
-  _ScoreRingPainter(this.score);
+  _ScoreRingPainter(this.score, this.arcColor, this.trackColor);
 
   final int score;
+  final Color arcColor;
+  final Color trackColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -60,14 +67,14 @@ class _ScoreRingPainter extends CustomPainter {
     const stroke = 10.0;
 
     final trackPaint = Paint()
-      ..color = AppTheme.raised
+      ..color = trackColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
       ..strokeCap = StrokeCap.round;
     canvas.drawCircle(center, radius, trackPaint);
 
     final arcPaint = Paint()
-      ..color = AppTheme.accent
+      ..color = arcColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
       ..strokeCap = StrokeCap.round;
@@ -82,5 +89,7 @@ class _ScoreRingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ScoreRingPainter oldDelegate) =>
-      oldDelegate.score != score;
+      oldDelegate.score != score ||
+      oldDelegate.arcColor != arcColor ||
+      oldDelegate.trackColor != trackColor;
 }
