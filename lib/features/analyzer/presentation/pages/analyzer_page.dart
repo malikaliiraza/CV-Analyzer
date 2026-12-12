@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_theme.dart';
 import '../../../saved/data/saved_analyses_repository.dart';
 import '../../data/pdf_text_extractor.dart';
 import '../../data/sample_cvs.dart';
@@ -83,7 +84,8 @@ class _AnalyzerPageState extends State<AnalyzerPage> {
       setState(() => _controller.text = text);
     } catch (_) {
       setState(
-        () => _importError = 'Could not read that file. Try a .txt file or paste the text.',
+        () => _importError =
+            'Could not read that file. Try a .txt file or paste the text.',
       );
     } finally {
       if (mounted) setState(() => _isImporting = false);
@@ -120,123 +122,137 @@ class _AnalyzerPageState extends State<AnalyzerPage> {
         title: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('CV Analyzer', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text('CV Analyzer', style: TextStyle(fontWeight: FontWeight.w600)),
             Text(
-              'ATS score, role fits and fixes — offline',
-              style: TextStyle(fontSize: 12, color: Colors.white70),
+              'ATS score, role fits and fixes, offline',
+              style: TextStyle(fontSize: 12, color: AppTheme.muted),
             ),
           ],
         ),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 980),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'How it works',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        SizedBox(height: 8),
+                        Text(
+                          'Paste your CV or import a .txt or .pdf file. The app scores it '
+                          'like an ATS, checking contact info, sections, skills, numbers '
+                          'and action verbs. It then matches the CV against six '
+                          'student-friendly roles, including Flutter Intern and Junior '
+                          'Web Developer, and lists the exact fixes. Rule-based and '
+                          'offline, so your CV never leaves this device.',
+                          style: TextStyle(color: AppTheme.secondary),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _controller,
+                  maxLines: 12,
+                  minLines: 8,
+                  decoration: const InputDecoration(
+                    hintText: 'Paste your CV text',
+                    alignLabelWithHint: true,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'How it works',
-                      style:
-                          TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                      '$_wordCount words',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.muted,
+                        fontFeatures: AppTheme.tabular,
+                      ),
                     ),
-                    SizedBox(height: 6),
-                    Text(
-                      'Paste your CV or import a .txt or .pdf file. The app scores it '
-                      'like an ATS — contact info, sections, skills, numbers and '
-                      'action verbs — then matches it against six student-friendly '
-                      'roles (Flutter Intern, Junior Web Developer and more) and '
-                      'lists the exact fixes. Rule-based, offline, and your CV '
-                      'never leaves this device.',
+                    if (_controller.text.isNotEmpty)
+                      TextButton(
+                        onPressed: () => setState(() => _controller.clear()),
+                        child: const Text('Clear'),
+                      ),
+                  ],
+                ),
+                if (_importError != null) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppTheme.accent.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: AppTheme.accent.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Text(
+                      _importError!,
+                      style: const TextStyle(color: AppTheme.accent),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: _isImporting ? null : _importFile,
+                  icon: const Icon(Icons.upload_file, size: 18),
+                  label: Text(
+                    _isImporting ? 'Reading file…' : 'Import .txt or .pdf file',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => _loadSample(SampleCvs.strong),
+                        child: const Text('Try a strong CV'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => _loadSample(SampleCvs.weak),
+                        child: const Text('Try a weak CV'),
+                      ),
                     ),
                   ],
                 ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _controller,
-              maxLines: 12,
-              minLines: 8,
-              decoration: const InputDecoration(
-                hintText: 'Paste your CV text here…',
-                alignLabelWithHint: true,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  '$_wordCount words',
-                  style: const TextStyle(color: Colors.grey),
+                const SizedBox(height: 16),
+                ElevatedButton.icon(
+                  onPressed: hasText ? _analyse : null,
+                  icon: const Icon(Icons.analytics_outlined, size: 18),
+                  label: const Text('Analyse my CV'),
                 ),
-                if (_controller.text.isNotEmpty)
-                  TextButton(
-                    onPressed: () => setState(() => _controller.clear()),
-                    child: const Text('Clear'),
-                  ),
-              ],
-            ),
-            if (_importError != null) ...[
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFEF2F2),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFFECACA)),
-                ),
-                child: Text(
-                  _importError!,
-                  style: const TextStyle(color: Color(0xFFB91C1C)),
-                ),
-              ),
-            ],
-            const SizedBox(height: 12),
-            ElevatedButton.icon(
-              onPressed: _isImporting ? null : _importFile,
-              icon: const Icon(Icons.upload_file),
-              label: Text(
-                _isImporting ? 'Reading file…' : 'Import .txt or .pdf file',
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => _loadSample(SampleCvs.strong),
-                    child: const Text('Try a strong CV'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => _loadSample(SampleCvs.weak),
-                    child: const Text('Try a weak CV'),
-                  ),
+                const SizedBox(height: 8),
+                const Text(
+                  'No account, no upload, no AI model. The score is computed on '
+                  'your device from rules you can read in the result breakdown.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: AppTheme.muted),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            ElevatedButton.icon(
-              onPressed: hasText ? _analyse : null,
-              icon: const Icon(Icons.analytics_outlined),
-              label: const Text('Analyse my CV'),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'No account, no upload, no AI model — the score is computed on '
-              'your device from rules you can read in the result breakdown.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: Colors.grey),
-            ),
-          ],
+          ),
         ),
       ),
     );
